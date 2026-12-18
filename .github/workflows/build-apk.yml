@@ -52,22 +52,52 @@ jobs:
       - name: Find Android project
         id: locate
         run: |
-          echo "Searching for Gradle project..."
-
           SETTINGS=$(find project -type f \( \
             -name settings.gradle \
             -o -name settings.gradle.kts \
             \) | head -n 1)
 
           if [ -z "$SETTINGS" ]; then
-            echo "ERROR: Gradle settings file not found."
-            find project -maxdepth 6 -type f | sort
+            echo "Gradle settings file not found"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$SETTINGS")
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Found project: $PROJECT_DIR"
+
+      - name: Fix Java and Kotlin compatibility
+        run: |
+          APP_GRADLE="${{ steps.locate.outputs.project_dir }}/app/build.gradle.kts"
+
+          test -f "$APP_GRADLE"
+
+          python3 - "$APP_GRADLE" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          content = path.read_text()
+
+          if "kotlinOptions" not in content:
+              addition = '''
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          '''
+              index = content.rfind("\n}")
+              if index < 0:
+                  raise SystemExit("Cannot find android block")
+              content = content[:index] + "\n" + addition + content[index:]
+
+          path.write_text(content)
+          print("Java and Kotlin targets set to 17")
+          PY
 
       - name: Build debug APK
         run: |
@@ -88,12 +118,11 @@ jobs:
             | head -n 1)
 
           if [ -z "$APK" ]; then
-            echo "ERROR: APK was not generated."
+            echo "APK was not generated"
             exit 1
           fi
 
           echo "apk_path=$APK" >> "$GITHUB_OUTPUT"
-          echo "APK found: $APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
