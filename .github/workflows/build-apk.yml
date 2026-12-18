@@ -1,6 +1,3 @@
-
-
-
 name: Build Android APK
 
 'on':
@@ -44,22 +41,18 @@ jobs:
 
       - name: Check project archive
         run: |
-          test -f FiveYearsToMeet-Android-Project.zip
-          unzip -t FiveYearsToMeet-Android-Project.zip
+          test -f FiveYearsToMeet-Android-Complete.zip
+          unzip -t FiveYearsToMeet-Android-Complete.zip
 
       - name: Unpack Android project
         run: |
           mkdir -p project
-          unzip -q FiveYearsToMeet-Android-Project.zip -d project
+          unzip -q FiveYearsToMeet-Android-Complete.zip -d project
 
       - name: Find Android project
         id: locate
         run: |
           echo "Searching for Gradle project..."
-          find project -type f \( \
-            -name settings.gradle \
-            -o -name settings.gradle.kts \
-            \)
 
           SETTINGS=$(find project -type f \( \
             -name settings.gradle \
@@ -68,8 +61,7 @@ jobs:
 
           if [ -z "$SETTINGS" ]; then
             echo "ERROR: Gradle settings file not found."
-            echo "ZIP CONTENTS:"
-            find project -maxdepth 5 -type f | sort
+            find project -maxdepth 6 -type f | sort
             exit 1
           fi
 
@@ -78,7 +70,6 @@ jobs:
           echo "Found project: $PROJECT_DIR"
 
       - name: Build debug APK
-        working-directory: .
         run: |
           cd "${{ steps.locate.outputs.project_dir }}"
 
@@ -111,5 +102,3 @@ jobs:
           path: ${{ steps.apk.outputs.apk_path }}
           if-no-files-found: error
           retention-days: 7
-
-
