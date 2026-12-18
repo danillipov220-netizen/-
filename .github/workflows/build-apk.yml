@@ -1,4 +1,5 @@
 
+
 name: Build Android APK
 
 'on':
@@ -30,16 +31,21 @@ jobs:
           gradle-version: '8.9'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 
+      - name: Check project archive
+        run: test -f FiveYearsToMeet-Android-Project.zip
+
       - name: Unpack Android project
         run: unzip -q FiveYearsToMeet-Android-Project.zip -d project
+
+      - name: Check Gradle project
+        run: test -f project/FiveYearsToMeet/gradlew || test -f project/FiveYearsToMeet/build.gradle
 
       - name: Build debug APK
         working-directory: project/FiveYearsToMeet
@@ -51,3 +57,4 @@ jobs:
           name: FiveYearsToMeet-debug-apk
           path: project/FiveYearsToMeet/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
